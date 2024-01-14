@@ -354,7 +354,7 @@ class Sample2Client:
     def __init__(self, end_point: str):
         self.end_point = end_point
 
-    async def get_sample(self, name:str, sample_id:int|None) -> str|grpc.RpcError:
+    async def get_sample(self, name:str, sample_id:int|None) -> str|None:
         try:
             async with grpc.aio.insecure_channel(self.end_point) as channel:
                 stub = Sample2Stub(channel)
