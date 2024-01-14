@@ -82,7 +82,26 @@ cat <<EOT >> .gitignore
 EOT
 ```
 
-Добавляем proto файл с названием микросервиса и заполняем его. После этого коммитим изменения и переходим на ветку <code>main</code>
+Добавляем proto файл с названием микросервиса и заполняем его. 
+
+```proto
+syntax = "proto3";
+
+package sample;
+
+import "google/protobuf/wrappers.proto";
+
+service Sample {
+    rpc get_sample (SampleRequest) returns (google.protobuf.StringValue);
+}
+
+message SampleRequest {
+    string name = 1;
+    optional int32 id = 2;
+}
+```
+
+После этого коммитим изменения и переходим на ветку <code>main</code>
 ```sh
 git add --all && git commit -m 'Initial microservice protos commit' && git checkout -b main
 ```
