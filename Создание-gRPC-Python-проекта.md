@@ -365,7 +365,7 @@ class Sample2Client:
             logger.error('(CODE %s) %s',error.code(), error.details()) # type: ignore
             raise error
 
-__end_point = '50052'
+__end_point = '127.0.0.1:50052'
 sample2_client = Sample2Client(__end_point)
 ```
 
