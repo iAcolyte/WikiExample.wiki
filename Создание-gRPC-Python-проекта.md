@@ -92,7 +92,7 @@ package sample;
 import "google/protobuf/wrappers.proto";
 
 service Sample {
-    rpc get_sample (SampleRequest) returns (google.protobuf.StringValue);
+    rpc get_sample(SampleRequest) returns (google.protobuf.StringValue);
 }
 
 message SampleRequest {
