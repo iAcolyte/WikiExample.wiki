@@ -114,7 +114,7 @@ git add --all && git commit -m 'Initial microservice protos commit' && git check
 git submodule add -b protos --name self-protos [GITHUB_URL] protos/self-protos
 ```
 - <code>-b protos</code> - ветка, из которой будет загружен submodule.
-- <code>--name protos</code> - название submodule
+- <code>--name self-protos</code> - название submodule
 - <code>protos/self-protos</code> папка, в которую будет загружен submodule
 
 Создайте коммит
