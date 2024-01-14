@@ -363,7 +363,7 @@ class Sample2Client:
                 return result.value
         except grpc.RpcError as error:
             logger.error('(CODE %s) %s',error.code(), error.details()) # type: ignore
-            return error
+            raise error
 
 __end_point = '50052'
 sample2_client = Sample2Client(__end_point)
