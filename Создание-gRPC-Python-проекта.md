@@ -31,11 +31,11 @@ package sample;
 - google.protobuf.StringValue
 - google.protobuf.BytesValue
 */
-import "google/protobuf/wrappers.proto"
+import "google/protobuf/wrappers.proto";
 //Импорт сообщения без содержимого 'google.protobuf.Empty'
-import "google/protobuf/empty.proto"
+import "google/protobuf/empty.proto";
 //Импорт сообщения 'google.protobuf.Timestamp'
-import "google/protobuf/timestamp.proto"
+import "google/protobuf/timestamp.proto";
 
 service Sample {
     // Метод не получает входных значений и возвращает timestamp
