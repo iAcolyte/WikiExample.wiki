@@ -1,3 +1,4 @@
+# Создание gRPC Python проекта 
 Данный документ описывает создание базового проекта gRPC на **Python**
 
 ## Работа с proto файлами текущего проекта
@@ -91,7 +92,7 @@ git add --all && git commit -m 'Initial microservice protos commit' && git check
 
 После этого выполните следующие команды, чтобы добавить submodule
 ```sh
-git submodule add -b protos --name protos [GITHUB_URL] protos/self-protos
+git submodule add -b protos --name self-protos [GITHUB_URL] protos/self-protos
 ```
 - <code>-b protos</code> - ветка, из которой будет загружен submodule.
 - <code>--name protos</code> - название submodule
@@ -232,4 +233,148 @@ if __name__ == "__main__":
     loop = asyncio.get_event_loop()
     task = loop.create_task(service(grpc_port))
     loop.run_until_complete(task)
+```
+
+# Подключение к другому gRPC серверу в качестве клиента
+Для работы с gRPC сервером в качестве клиента необходимо наличие proto файлов сервера. Для следующего примера мы используем <code>sample2.proto</code>, содержание которого полностью повторяем содержание <code>sample.proto</code>, за исключением <code>package sample2;</code>
+
+## Proto файлы сервера
+Их получение аналогично получению собственных proto файлов
+
+```sh
+git submodule add -b protos --name sample2-protos [GITHUB_URL] protos/sample2-protos
+```
+- <code>-b protos</code> - ветка, из которой будет загружен submodule.
+- <code>--name sample2-protos</code> - название submodule
+- <code>protos/sample2-protos</code> папка, в которую будет загружен submodule
+
+### Генерация кода из терминала
+
+```sh
+python -m grpc_tools.protoc  --python_out=./gen/protos --pyi_out=./gen/protos --grpc_python_out=./gen/protos -I ./protos/sample2-protos ./protos/sample2-protos/*.proto
+```
+
+### Генерация кода с помощью VSCode Task
+
+Изменим файл <code>.vscode/tasks.json</code> следующим образом:
+
+<details><summary>Содержимое <code>tasks.json</code></summary>
+
+```json
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "build",
+            "type": "shell",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "dependsOn": [
+                "GRPC-Tools - Self",
+                "GRPC-Tools - Sample2"
+            ],
+        },
+        {
+            "label": "GRPC-Tools - Self",
+            "type": "shell",
+            "command": "${command:python.interpreterPath}",
+            "args": [
+                "-m",
+                "grpc_tools.protoc",
+                "-I",
+                "./protos/self-protos",
+                "--python_out=./gen/protos",
+                "--pyi_out=./gen/protos",
+                "--grpc_python_out=./gen/protos",
+                "./protos/self-protos/*.proto"
+            ]
+        },
+        {
+            "label": "GRPC-Tools - Sample2",
+            "type": "shell",
+            "command": "${command:python.interpreterPath}",
+            "args": [
+                "-m",
+                "grpc_tools.protoc",
+                "-I",
+                "./protos/sample2-protos",
+                "--python_out=./gen/protos",
+                "--pyi_out=./gen/protos",
+                "--grpc_python_out=./gen/protos",
+                "./protos/sample2-protos/*.proto"
+            ]
+        }
+    ]
+}
+```
+</details>
+
+Была добавлена новая задача <code>GRPC-Tools - Sample2</code>, которая генерирует код на основе полученных proto файлов. Кроме того, был изменён dependsOn:
+```yaml
+"dependsOn": [
+                "GRPC-Tools - Self",
+                "GRPC-Tools - Sample2"
+            ],
+```
+Таким образом, при нажатии комбинации <code>cmd/ctrl + shift + B</code> будет сгенерирован код для всех proto файлов в проекте.
+
+## Создание класса клиента
+Создадим файл <code>sample2_client.py</code>
+```py
+import logging
+import grpc
+from google.protobuf.wrappers_pb2 import StringValue
+from gen.protos.sample2_pb2_grpc import Sample2Stub
+from gen.protos.sample2_pb2 import Sample2Request
+
+logger = logging.getLogger(__name__)
+
+class Sample2Client:
+    def __init__(self, end_point: str):
+        self.end_point = end_point
+
+    async def get_sample(self, name:str, sample_id:int|None) -> str|grpc.RpcError:
+        try:
+            async with grpc.aio.insecure_channel(self.end_point) as channel:
+                stub = Sample2Stub(channel)
+                request = Sample2Request(name=name, id=sample_id)
+                result:StringValue = await stub.get_sample(request)
+                return result.value
+        except grpc.RpcError as error:
+            logger.error('(CODE %s) %s',error.code(), error.details()) # type: ignore
+            return error
+
+__end_point = '50052'
+sample2_client = Sample2Client(__end_point)
+```
+
+## Применение клиента
+Изменим <code>sample_service.py</code>, чтобы  <code>sample_service</code> он мог использовать созданный класс gRPC клиента
+
+```py
+import logging
+from grpc import ServicerContext, StatusCode, RpcError
+from google.protobuf.wrappers_pb2 import StringValue
+from gen.protos.sample_pb2_grpc import SampleServicer
+from gen.protos.sample_pb2 import SampleRequest
+from sample2_client import sample2_client
+
+logger = logging.getLogger(__name__)
+
+class SampleService(SampleServicer):
+    async def get_sample(self, request:SampleRequest, context:ServicerContext) -> StringValue:
+        if request.id and request.id < 0:
+            context.set_code(StatusCode.INVALID_ARGUMENT)
+            context.set_details('id value cannot be less than zero')
+            return StringValue()
+        try:
+            result:str = await sample2_client.get_sample(request.name, request.id)
+            return StringValue(value=result)
+        except RpcError as error:
+            code = error.code() # type: ignore
+            details = error.details() # type: ignore
+            logger.error('(CODE %s) %s', code, details) # type: ignore
+            return StringValue()
 ```
