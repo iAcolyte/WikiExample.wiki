@@ -370,7 +370,7 @@ sample2_client = Sample2Client(__end_point)
 ```
 
 ## Применение клиента
-Изменим <code>sample_service.py</code>, чтобы  <code>sample_service</code> он мог использовать созданный класс gRPC клиента
+Изменим <code>sample_service.py</code>, чтобы  <code>sample_service</code> мог использовать созданный класс gRPC клиента
 
 ```py
 import logging
